@@ -13,6 +13,7 @@ import {
   syncInsertInstallmentPayment,
 } from '../lib/sync';
 import type { InstallmentPlan, InstallmentPayment } from '../lib/types';
+import { ActionButton } from '../components/ActionButton';
 
 export function InstallmentsPage() {
   const [plans, setPlans] = useState<InstallmentPlan[]>([]);
@@ -296,7 +297,7 @@ function PaymentRecordModal({
 }: {
   plan: InstallmentPlan;
   onClose: () => void;
-  onSubmit: (planId: string, amount: number, method: string) => void;
+  onSubmit: (planId: string, amount: number, method: string) => void | Promise<void>;
 }) {
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<'cash' | 'card' | 'mobile'>('cash');
@@ -305,7 +306,7 @@ function PaymentRecordModal({
   const handleSubmit = () => {
     const parsedAmount = parseFloat(amount);
     if (!parsedAmount || parsedAmount <= 0 || parsedAmount > remaining) return;
-    onSubmit(plan.id, parsedAmount, method);
+    return onSubmit(plan.id, parsedAmount, method);
   };
 
   return (
@@ -360,13 +361,14 @@ function PaymentRecordModal({
           >
             Cancel
           </button>
-          <button
+          <ActionButton
             onClick={handleSubmit}
             disabled={!amount || parseFloat(amount) <= 0 || parseFloat(amount) > remaining}
+            loadingText="Recording..."
             className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-lg transition"
           >
             Record Payment
-          </button>
+          </ActionButton>
         </div>
       </div>
     </div>
@@ -379,7 +381,7 @@ function NewPlanModal({
   onSubmit,
 }: {
   onClose: () => void;
-  onSubmit: (plan: InstallmentPlan) => void;
+  onSubmit: (plan: InstallmentPlan) => void | Promise<void>;
 }) {
   const [productName, setProductName] = useState('');
   const [totalAmount, setTotalAmount] = useState('');
@@ -404,10 +406,11 @@ function NewPlanModal({
       sync_status: 'pending',
     };
 
-    onSubmit(plan);
+    const result = onSubmit(plan);
     setProductName('');
     setTotalAmount('');
     setNotes('');
+    return result;
   };
 
   return (
@@ -446,13 +449,14 @@ function NewPlanModal({
           >
             Cancel
           </button>
-          <button
+          <ActionButton
             onClick={handleSubmit}
             disabled={!productName || !totalAmount}
+            loadingText="Creating..."
             className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium rounded-lg transition"
           >
             Create Plan
-          </button>
+          </ActionButton>
         </div>
       </div>
     </div>

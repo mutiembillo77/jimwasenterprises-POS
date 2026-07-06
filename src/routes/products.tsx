@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Search, Plus, Edit2, Package, AlertTriangle, X } from 'lucide-react';
 import { getAllProducts, saveProduct, generateId } from '../lib/db';
 import { syncInsertProduct, syncUpdateProduct } from '../lib/sync';
+import { ActionButton } from '../components/ActionButton';
 import type { Product } from '../lib/types';
 
 export function ProductsPage() {
@@ -368,13 +369,14 @@ export function ProductsPage() {
                 </div>
               </div>
 
-              <button
+              <ActionButton
                 onClick={handleAddProduct}
                 disabled={!newProduct.name || !newProduct.price}
+                loadingText="Adding..."
                 className="w-full py-3 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition disabled:opacity-50"
               >
                 Add Product
-              </button>
+              </ActionButton>
             </div>
           </div>
         </div>
@@ -451,13 +453,14 @@ export function ProductsPage() {
                 </div>
               </div>
 
-              <button
+              <ActionButton
                 onClick={handleUpdateProduct}
                 disabled={!editingProduct.name}
+                loadingText="Updating..."
                 className="w-full py-3 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition disabled:opacity-50"
               >
                 Update Product
-              </button>
+              </ActionButton>
             </div>
           </div>
         </div>

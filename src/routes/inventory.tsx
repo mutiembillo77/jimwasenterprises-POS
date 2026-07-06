@@ -14,6 +14,7 @@ import {
 import { getAllProducts } from '../lib/db';
 import type { Product, StockMovement, StockAdjustment } from '../lib/types';
 import { supabase } from '../lib/sync';
+import { ActionButton } from '../components/ActionButton';
 
 type TabType = 'overview' | 'adjustments' | 'deliveries' | 'movements';
 
@@ -483,13 +484,14 @@ export function InventoryPage() {
                 >
                   Cancel
                 </button>
-                <button
+                <ActionButton
                   onClick={handleAdjustment}
+                  loadingText="Saving..."
                   className="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 rounded-lg text-white font-medium transition flex items-center justify-center gap-2"
                 >
                   <Save size={18} />
                   Save Adjustment
-                </button>
+                </ActionButton>
               </div>
             </div>
           </div>

@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Search, Plus, Star, TrendingUp, Phone, Mail, X, Edit2, Gift } from 'lucide-react';
 import { getAllCustomers, saveCustomer, generateId, getLoyaltyTransactionsByCustomer, saveLoyaltyTransaction } from '../lib/db';
 import { syncInsertCustomer, syncUpdateCustomer, syncInsertLoyaltyTransaction } from '../lib/sync';
+import { ActionButton } from '../components/ActionButton';
 import type { Customer, LoyaltyTransaction } from '../lib/types';
 
 export function CustomersPage() {
@@ -342,13 +343,14 @@ export function CustomersPage() {
                 />
               </div>
 
-              <button
+              <ActionButton
                 onClick={handleAddCustomer}
                 disabled={!newCustomer.name}
+                loadingText="Adding..."
                 className="w-full py-3 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition disabled:opacity-50"
               >
                 Add Customer
-              </button>
+              </ActionButton>
             </div>
           </div>
         </div>
@@ -394,13 +396,14 @@ export function CustomersPage() {
                 />
               </div>
 
-              <button
+              <ActionButton
                 onClick={handleUpdateCustomer}
                 disabled={!editingCustomer.name}
+                loadingText="Updating..."
                 className="w-full py-3 bg-emerald-600 text-white rounded-lg font-medium hover:bg-emerald-700 transition disabled:opacity-50"
               >
                 Update Customer
-              </button>
+              </ActionButton>
             </div>
           </div>
         </div>
@@ -465,12 +468,14 @@ export function CustomersPage() {
                       max={showDetails.loyalty_points}
                     />
                     <div className="flex gap-2">
-                      <button
+                      <ActionButton
                         onClick={handleRedeemPoints}
+                        loadingText="Redeeming..."
+                        spinnerClassName="h-3.5 w-3.5"
                         className="flex-1 py-2 bg-amber-600 text-white rounded text-sm"
                       >
                         Redeem
-                      </button>
+                      </ActionButton>
                       <button
                         onClick={() => {
                           setShowRedeem(false);

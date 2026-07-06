@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AlertCircle, Check } from 'lucide-react';
+import { ActionButton } from './ActionButton';
 
 interface PaymentFormProps {
   totalAmount: number;
@@ -116,14 +117,16 @@ export function PaymentForm({
         >
           Cancel
         </button>
-        <button
+        <ActionButton
           type="submit"
-          disabled={!isValid || isProcessing}
+          loading={isProcessing}
+          disabled={!isValid}
+          loadingText="Processing..."
           className="flex-1 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition disabled:opacity-50 font-medium flex items-center justify-center gap-2"
         >
           <Check size={20} />
-          {isProcessing ? 'Processing...' : 'Complete Sale'}
-        </button>
+          Complete Sale
+        </ActionButton>
       </div>
     </form>
   );
