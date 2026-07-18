@@ -1,12 +1,12 @@
 // M-Pesa STK PUSH Payment Form
 // Handles phone input, STK status tracking, and completion modes
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { AlertCircle, Check, Phone, Loader, X } from 'lucide-react';
+import { ActionButton } from './ActionButton';
 import { getMpesaClient, type STKPushResponse } from '../lib/mpesa';
-import { startPolling, stopPolling, getPollingState } from '../lib/mpesa-webhook';
-import { completePayment, confirmPaymentManually, rejectPaymentManually, getPendingPaymentConfirmation, type PaymentConfirmationState } from '../lib/mpesa-payment-completion';
-import type { MpesaSettings } from '../lib/settings-types';
+import { startPolling, stopPolling } from '../lib/mpesa-webhook';
+import { completePayment, rejectPaymentManually } from '../lib/mpesa-payment-completion';
 
 interface MpesaPaymentFormProps {
   totalAmount: number;
@@ -39,7 +39,6 @@ export function MpesaPaymentForm({
 
   // Manual confirmation states
   const [showConfirmation, setShowConfirmation] = useState(false);
-  const [pendingConfirmation, setPendingConfirmation] = useState<any>(null);
 
   // Phone number validation
   const validatePhoneNumber = (phone: string): { valid: boolean; error?: string } => {
@@ -58,7 +57,7 @@ export function MpesaPaymentForm({
     // Validate phone number
     const phoneValidation = validatePhoneNumber(phoneNumber);
     if (!phoneValidation.valid) {
-      setError(phoneValidation.error);
+      setError(phoneValidation.error || 'Invalid phone number');
       return;
     }
 
@@ -82,18 +81,18 @@ export function MpesaPaymentForm({
 
       setStkResponse(response);
 
-      if (response.success && response.checkout_request_id) {
+      if (response.success && response.checkoutRequestId) {
         // Show status modal
         setShowStatusModal(true);
         setPaymentStatus('pending');
 
         // Start polling for status updates
-        startPolling(response.checkout_request_id, (status) => {
+        startPolling(response.checkoutRequestId, (status) => {
           console.log('[v0] Polling status update:', status);
 
-          if (status.status === 'Completed') {
+          if (status.status === 'Completed' || status.status === 'success') {
             setPaymentStatus('completed');
-            setMpesaReceiptNumber(status.mpesa_receipt_number);
+            setMpesaReceiptNumber(status.mpesaReceiptNumber);
 
             // Auto-complete if in auto mode
             if (completionMode === 'auto') {
@@ -151,14 +150,14 @@ export function MpesaPaymentForm({
 
   // Handle manual confirmation
   const handleConfirmPayment = async () => {
-    if (!stkResponse?.checkout_request_id) return;
+    if (!stkResponse?.checkoutRequestId) return;
 
     try {
-      stopPolling(stkResponse.checkout_request_id);
+      stopPolling(stkResponse.checkoutRequestId);
 
-      const result = await completePayment({
+      await completePayment({
         transaction_id: transactionId,
-        checkout_request_id: stkResponse.checkout_request_id,
+        checkout_request_id: stkResponse.checkoutRequestId,
         amount: totalAmount,
         phone_number: phoneNumber,
         completion_mode: 'manual',
@@ -178,10 +177,10 @@ export function MpesaPaymentForm({
 
   // Handle payment rejection
   const handleRejectPayment = async () => {
-    if (!stkResponse?.checkout_request_id) return;
+    if (!stkResponse?.checkoutRequestId) return;
 
     try {
-      stopPolling(stkResponse.checkout_request_id);
+      stopPolling(stkResponse.checkoutRequestId);
 
       await rejectPaymentManually(transactionId, 'Cashier rejected payment');
 
@@ -195,8 +194,8 @@ export function MpesaPaymentForm({
 
   // Handle modal close
   const handleCloseModal = () => {
-    if (stkResponse?.checkout_request_id) {
-      stopPolling(stkResponse.checkout_request_id);
+    if (stkResponse?.checkoutRequestId) {
+      stopPolling(stkResponse.checkoutRequestId);
     }
     setShowStatusModal(false);
     setShowConfirmation(false);
@@ -276,31 +275,26 @@ export function MpesaPaymentForm({
 
         {/* Action Buttons */}
         <div className="flex gap-3 pt-4">
-          <button
+          <ActionButton
             type="button"
             onClick={onCancel}
             disabled={isProcessing || externalProcessing}
-            className="flex-1 py-3 bg-slate-700 text-white rounded-lg hover:bg-slate-600 transition disabled:opacity-50"
+            variant="secondary"
+            fullWidth
           >
             Cancel
-          </button>
-          <button
+          </ActionButton>
+          <ActionButton
             type="submit"
-            disabled={!phoneNumber || isProcessing || externalProcessing}
-            className="flex-1 py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition disabled:opacity-50 font-medium flex items-center justify-center gap-2"
+            disabled={!phoneNumber}
+            loading={isProcessing}
+            loadingText="Sending..."
+            variant="primary"
+            icon={<Check size={20} />}
+            fullWidth
           >
-            {isProcessing ? (
-              <>
-                <Loader size={20} className="animate-spin" />
-                Sending...
-              </>
-            ) : (
-              <>
-                <Check size={20} />
-                Send M-Pesa Prompt
-              </>
-            )}
-          </button>
+            Send M-Pesa Prompt
+          </ActionButton>
         </div>
       </form>
 
@@ -358,18 +352,20 @@ export function MpesaPaymentForm({
             {/* Manual Confirmation Buttons */}
             {showConfirmation && paymentStatus === 'completed' && completionMode === 'manual' && (
               <div className="space-y-3 mt-6 border-t border-slate-700 pt-4">
-                <button
+                <ActionButton
                   onClick={handleConfirmPayment}
-                  className="w-full py-3 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition font-medium"
+                  variant="primary"
+                  fullWidth
                 >
                   Confirm Payment
-                </button>
-                <button
+                </ActionButton>
+                <ActionButton
                   onClick={handleRejectPayment}
-                  className="w-full py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-medium"
+                  variant="danger"
+                  fullWidth
                 >
                   Reject Payment
-                </button>
+                </ActionButton>
               </div>
             )}
 

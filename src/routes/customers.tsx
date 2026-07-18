@@ -2,9 +2,14 @@ import { useState, useEffect, useMemo } from 'react';
 import { Search, Plus, Star, TrendingUp, Phone, Mail, X, Edit2, Gift } from 'lucide-react';
 import { getAllCustomers, saveCustomer, generateId, getLoyaltyTransactionsByCustomer, saveLoyaltyTransaction } from '../lib/db';
 import { syncInsertCustomer, syncUpdateCustomer, syncInsertLoyaltyTransaction } from '../lib/sync';
+import { logCustomerCreated, logCustomerUpdated } from '../lib/audit';
+import { useAuth } from '../context/AuthContext';
+import { useToast } from '../components/Toast';
 import type { Customer, LoyaltyTransaction } from '../lib/types';
 
 export function CustomersPage() {
+  const { user } = useAuth();
+  const toast = useToast();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
@@ -49,6 +54,8 @@ export function CustomersPage() {
 
     await saveCustomer(customer);
     syncInsertCustomer(customer);
+    await logCustomerCreated(customer.id, customer, user?.id);
+    toast.show('Customer added successfully');
     setNewCustomer({ name: '', phone: '', email: '' });
     setShowAddModal(false);
     loadCustomers();
@@ -57,6 +64,7 @@ export function CustomersPage() {
   const handleUpdateCustomer = async () => {
     if (!editingCustomer) return;
 
+    const oldCustomer = customers.find(c => c.id === editingCustomer.id);
     const updated = {
       ...editingCustomer,
       updated_at: new Date().toISOString(),
@@ -65,6 +73,8 @@ export function CustomersPage() {
 
     await saveCustomer(updated);
     syncUpdateCustomer(updated);
+    await logCustomerUpdated(updated.id, oldCustomer, updated, user?.id);
+    toast.show('Customer updated successfully');
     setEditingCustomer(null);
     loadCustomers();
   };
@@ -80,7 +90,7 @@ export function CustomersPage() {
 
     const points = parseInt(redeemPoints);
     if (points > showDetails.loyalty_points) {
-      alert('Not enough points');
+      toast.show('Not enough points', 'error');
       return;
     }
 
